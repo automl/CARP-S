@@ -224,7 +224,8 @@ class ConstrainedSyntheticObjectiveFunction(ObjectiveFunction):
         TrialValue
             The cost, with the constrained quantities in `additional_info`.
         """
-        x = np.array(list(trial_info.config.values()))
+        # Indexed by name: ConfigSpace orders hyperparameters by name as strings, which puts `x10` before `x2`.
+        x = np.array([trial_info.config[f"x{i}"] for i in range(self._problem.dimensions)])
 
         start_time = time.time()
         cost = float(self._problem.objective(x))

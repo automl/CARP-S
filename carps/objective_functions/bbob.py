@@ -73,7 +73,8 @@ class BBOBObjectiveFunction(ObjectiveFunction):
             Cost
         """
         configuration = trial_info.config
-        x = list(dict(configuration).values())
+        # Indexed by name: ConfigSpace orders hyperparameters by name as strings, which puts `x10` before `x2`.
+        x = [configuration[f"x{i}"] for i in range(len(configuration))]
         starttime = time.time()
         cost = self._problem(x)
         endtime = time.time()

@@ -80,7 +80,8 @@ class PymooObjectiveFunction(ObjectiveFunction):
         TrialValue
             Cost
         """
-        configuration = np.array(list(trial_info.config.values()))
+        # Indexed by name: ConfigSpace orders hyperparameters by name as strings, which puts `x10` before `x2`.
+        configuration = np.array([trial_info.config[f"x{i}"] for i in range(self._problem.n_var)])
         start_time = time.time()
         # Ask for a dictionary rather than the positional return. `evaluate` hands back a bare array only for an
         # unconstrained problem; as soon as the problem has constraints it returns a tuple, which has no `tolist`.
