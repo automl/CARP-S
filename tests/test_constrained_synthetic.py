@@ -15,7 +15,9 @@ from carps.utils.trials import TrialInfo
 # plausible-looking landscape, just not the published one.
 PUBLISHED_OPTIMA = {
     "branin_disk": 0.397887,  # Gelbart et al.: the disk keeps only the minimum at (pi, 2.275)
-    "gardner1": -1.88875,  # Gardner et al., stated there as a maximization of the negated objective
+    # Not published: gardner1 tightens Gardner et al.'s bound from 0.5, which does not bind, to -0.5. This is the
+    # tightened problem's own optimum, computed on a fine grid, and pins the bound actually used.
+    "gardner1": -1.88761,
     "gardner2": 0.254,  # Gardner et al.
     "gramacy": 0.5998,  # Gramacy et al.
 }

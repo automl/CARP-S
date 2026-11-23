@@ -144,12 +144,14 @@ PROBLEMS: dict[str, ConstrainedSyntheticProblem] = {
         name="gardner1",
         bounds=[(0.0, 6.0), (0.0, 6.0)],
         objective=lambda x: np.cos(2 * x[0]) * np.cos(x[1]) + np.sin(x[0]),
-        # cos(x0)cos(x1) - sin(x0)sin(x1) is cos(x0 + x1); the bound is what makes the constraint binding.
-        # With it, the best feasible value is -1.8887, against -2 unconstrained - the published pair, up to
-        # the sign convention of stating the problem as a minimization.
+        # A tightened variant of Gardner et al.'s first problem, not the published one. The paper bounds
+        # cos(x0)cos(x1) - sin(x0)sin(x1), which is cos(x0 + x1), by 0.5; that bound does not bind, since the box
+        # minimum of -2 at (3*pi/2, 0) already satisfies it. Bounded by -0.5 instead, the constraint removes that
+        # minimum and the best feasible value is about -1.8876.
         constraints={"c": lambda x: np.cos(x[0]) * np.cos(x[1]) - np.sin(x[0]) * np.sin(x[1])},
         bounds_on_constraints={"c": "<= -0.5"},
-        reference="Gardner et al., Bayesian Optimization with Inequality Constraints, ICML 2014",
+        reference="Tightened from Gardner et al., Bayesian Optimization with Inequality Constraints, ICML 2014 "
+        "(published bound: c <= 0.5)",
     ),
     "gardner2": ConstrainedSyntheticProblem(
         name="gardner2",
