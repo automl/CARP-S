@@ -191,11 +191,16 @@ def plot_ranks_over_time(  # noqa: PLR0915
         df_is_significant = gdf[[x_column, "is_significant"]].drop_duplicates()
         is_sign = df_is_significant["is_significant"].to_numpy()
         is_sign_change = np.diff(is_sign, prepend=False)
-        where_sign_change = np.where(is_sign_change != 0)[0][0]
-        # Shade grey area from start to where the significance changes
-        ax.axvspan(0, df_is_significant[x_column].iloc[where_sign_change], color="grey", alpha=0.3)
-        # Add vertical line at where the significance changes
-        ax.axvline(df_is_significant[x_column].iloc[where_sign_change], color="grey", linestyle="--")
+        sign_change_idxs = np.where(is_sign_change != 0)[0]
+        # If significance never changes across the whole budget range (e.g. always or never
+        # significant), there is no transition point to shade/mark, so skip it instead of
+        # crashing with an IndexError on an empty array.
+        if len(sign_change_idxs) > 0:
+            where_sign_change = sign_change_idxs[0]
+            # Shade grey area from start to where the significance changes
+            ax.axvspan(0, df_is_significant[x_column].iloc[where_sign_change], color="grey", alpha=0.3)
+            # Add vertical line at where the significance changes
+            ax.axvline(df_is_significant[x_column].iloc[where_sign_change], color="grey", linestyle="--")
 
         # Plot the rank over time
         ax = sns.lineplot(
@@ -1183,29 +1188,35 @@ def plot_status(
         all_seeds = gdf["seed"].unique()
         all_optimizers = gdf["optimizer_id"].unique()
 
-        count_matrix = np.zeros((len(all_optimizers), len(all_tasks), len(all_seeds)))
+        # NOTE: count_matrix has one row per (optimizer, seed) pair (in that nesting order, to
+        # match `yticklabels` below) and one column per task - built directly in that 2D shape
+        # rather than as a 3D (optimizer, task, seed) array reshaped afterwards. A reshape there
+        # does not preserve the (optimizer, task, seed) -> (optimizer+seed, task) correspondence
+        # (it just reinterprets the flat buffer in C order), which silently scrambled cells across
+        # unrelated optimizer/task/seed combinations.
+        count_matrix = np.zeros((len(all_optimizers) * len(all_seeds), len(all_tasks)))
         count_matrix_truncated = np.zeros((len(all_optimizers), len(all_tasks)))
         for optimizer_id, _gdf in gdf.groupby("optimizer_id"):
-            final_df = filter_only_final_performance(_gdf)
-
-            for (task_id, seed), sdf in final_df.groupby(["task_id", "seed"]):
+            # NOTE: Previously this used `filter_only_final_performance(_gdf)`, which picks the
+            # row with the *best* (lowest) incumbent cost rather than the *last* trial. Since
+            # incumbent cost is a running cumulative minimum, that row can be far earlier than
+            # the run's actual last trial once the optimizer stops improving, which made fully
+            # completed runs look truncated here. Use the raw per-run data directly instead, so
+            # `n_trials_norm.max()` reflects how many trials were actually executed.
+            optimizer_idx = all_optimizers.tolist().index(optimizer_id)
+            for (task_id, seed), sdf in _gdf.groupby(["task_id", "seed"]):
                 if len(sdf) == 0:
                     continue
                 max_val = sdf["n_trials_norm"].max()
-                count_matrix[
-                    all_optimizers.tolist().index(optimizer_id),
-                    all_tasks.tolist().index(task_id),
-                    all_seeds.tolist().index(seed),
-                ] = max_val
-
-                count_matrix_truncated[
-                    all_optimizers.tolist().index(optimizer_id), all_tasks.tolist().index(task_id)
-                ] += 1
+                task_idx = all_tasks.tolist().index(task_id)
+                seed_idx = all_seeds.tolist().index(seed)
+                count_matrix[optimizer_idx * len(all_seeds) + seed_idx, task_idx] = max_val
+                count_matrix_truncated[optimizer_idx, task_idx] += 1
 
         fig = plt.figure(figsize=(12, 25))
         ax = fig.add_subplot(111)
         ax = sns.heatmap(
-            count_matrix.reshape(len(all_optimizers) * len(all_seeds), len(all_tasks)),
+            count_matrix,
             annot=True,
             fmt=".2f",
             xticklabels=all_tasks,
