@@ -80,3 +80,23 @@ class MyOptimizer(Optimizer):
 
     # Implement any additional methods your optimizer needs here
 ```
+
+## Testing Optimizer Integration
+
+Use the dummy tasks and test configuration spaces to verify quickly that a new optimizer handles all hyperparameter types (`Float`, `Integer`, `Categorical`, `OrdinalHyperparameter`, `Constant`) and conditional search spaces:
+
+- Task configs in `carps/configs/task/DUMMY/`:
+  - `all_hps.yaml`: Single-objective task with float, integer, categorical, ordinal, and constant hyperparameters.
+  - `conditional.yaml`: Single-objective task with conditional hyperparameters (`EqualsCondition`).
+- Python helper in `carps/objective_functions/dummy_problem.py`:
+  - `get_test_configspaces(seed=...)` returns a list containing both configuration spaces (`get_all_hp_types_configspace()` and `get_conditional_configspace()`), which can be passed to `DummyObjectiveFunction(configuration_space=...)`.
+
+When converting a proposed trial back into a `ConfigSpace.Configuration` inside `convert_to_trial`, optimizers that do not natively support conditional search spaces will propose values for inactive hyperparameters. Pass `allow_inactive_with_values=True` so `Configuration` accepts those proposals cleanly (the base `ObjectiveFunction.evaluate` then deactivates inactive hyperparameters before evaluation):
+
+```python
+config = Configuration(
+    configuration_space=self.configspace,
+    values=values,
+    allow_inactive_with_values=True,
+)
+```
