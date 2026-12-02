@@ -53,3 +53,38 @@ class MyObjectiveFunction(ObjectiveFunction):
 
     # Implement any additional methods your objective function needs here
 ```
+
+## Trial Status and Failed Evaluations
+
+Every `_evaluate` implementation returns a `TrialValue` (defined in `carps/utils/trials.py`). Its `status` field uses the `StatusType` enum and defaults to `StatusType.SUCCESS`:
+
+| Status | Value | Meaning |
+| --- | --- | --- |
+| `StatusType.RUNNING` | `0` | Evaluation was submitted and has not finished yet. |
+| `StatusType.SUCCESS` | `1` | Evaluation completed successfully with a valid `cost`. |
+| `StatusType.CRASHED` | `2` | Evaluation failed due to a runtime error or invalid configuration outcome. |
+| `StatusType.TIMEOUT` | `3` | Evaluation exceeded its runtime or cutoff limit. |
+| `StatusType.MEMORYOUT` | `4` | Evaluation exceeded its memory limit. |
+
+When an evaluation fails and no valid objective value is available, set `status` to `StatusType.CRASHED`, `StatusType.TIMEOUT`, or `StatusType.MEMORYOUT`. `TrialValue.cost` is still required and typed as `float | list[float]`, so return a finite fallback worst-case upper bound (or `float("inf")` for single-objective, or a list of fallback values matching `n_objectives` for multi-objective tasks).
+
+Note how optimizer wrappers consume `TrialValue.status`:
+
+- `SMAC20Optimizer` forwards `trial_value.status` directly to SMAC.
+- `OptunaOptimizer` maps `StatusType.CRASHED`, `StatusType.TIMEOUT`, and `StatusType.MEMORYOUT` to `TrialState.FAIL` and reports `values=None` to Optuna.
+- Other optimizer wrappers read `trial_value.cost` directly without inspecting `trial_value.status`, so providing a worst-case penalty `cost` keeps those optimizers functional on failed trials.
+
+```python
+from carps.utils.trials import StatusType, TrialInfo, TrialValue
+
+def _evaluate(self, trial_info: TrialInfo) -> TrialValue:
+    try:
+        cost = run_evaluation(trial_info.config)
+        return TrialValue(cost=cost, status=StatusType.SUCCESS)
+    except TimeoutError:
+        return TrialValue(cost=float("inf"), status=StatusType.TIMEOUT)
+    except MemoryError:
+        return TrialValue(cost=float("inf"), status=StatusType.MEMORYOUT)
+    except RuntimeError:
+        return TrialValue(cost=float("inf"), status=StatusType.CRASHED)
+```

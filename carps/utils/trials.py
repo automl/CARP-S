@@ -13,7 +13,15 @@ if TYPE_CHECKING:
 
 
 class StatusType(IntEnum):
-    """Class to define status types of configs."""
+    """Class to define evaluation status types for trials.
+
+    Attributes:
+        RUNNING: Evaluation was submitted and has not finished yet (0).
+        SUCCESS: Evaluation completed successfully (1).
+        CRASHED: Evaluation failed due to an error (2).
+        TIMEOUT: Evaluation exceeded its runtime limit (3).
+        MEMORYOUT: Evaluation exceeded its memory limit (4).
+    """
 
     RUNNING = 0  # In case a job was submitted, but it has not finished.
     SUCCESS = 1
@@ -61,9 +69,13 @@ class TrialValue:
     Parameters
     ----------
     cost : float | list[float]
+        Evaluated objective cost(s). When `status` indicates failure, provide a
+        fallback worst-case cost (for example `float("inf")` or an upper bound)
+        for optimizers that only inspect `cost`.
     time : float, defaults to 0.0
     virtual_time : float, defaults to 0.0
     status : StatusType, defaults to StatusType.SUCCESS
+        Trial completion status (`SUCCESS`, `CRASHED`, `TIMEOUT`, `MEMORYOUT`, or `RUNNING`).
     starttime : float, defaults to 0.0
     endtime : float, defaults to 0.0
     additional_info : dict[str, Any], defaults to {}
