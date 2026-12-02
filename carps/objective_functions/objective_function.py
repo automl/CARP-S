@@ -80,6 +80,7 @@ class ObjectiveFunction(ABC):
                 - cost : float | list[float]
                 - time : float, defaults to 0.0
                 - status : StatusType, defaults to StatusType.SUCCESS
+                  (use CRASHED, TIMEOUT, or MEMORYOUT with a fallback cost on failure)
                 - starttime : float, defaults to 0.0
                 - endtime : float, defaults to 0.0
                 - additional_info : dict[str, Any], defaults to {}
@@ -120,6 +121,7 @@ class ObjectiveFunction(ABC):
                 - cost : float | list[float]
                 - time : float, defaults to 0.0
                 - status : StatusType, defaults to StatusType.SUCCESS
+                  (use CRASHED, TIMEOUT, or MEMORYOUT with a fallback cost on failure)
                 - starttime : float, defaults to 0.0
                 - endtime : float, defaults to 0.0
                 - additional_info : dict[str, Any], defaults to {}
