@@ -246,7 +246,7 @@ class AxOptimizer(Optimizer):
             The incumbent configuration with associated cost.
         """
         if len(self.ax_cfg.scenario.objectives) == 1:
-            index, best_parameters, values = self.solver.get_best_trial()
+            index, best_parameters, values = self.solver.get_best_trial(use_model_predictions=False)
 
             cost = values[0]
         else:
