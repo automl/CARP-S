@@ -344,7 +344,7 @@ class SMAC3Optimizer(Optimizer):
         """
         if self.solver.scenario.count_objectives() == 1:
             inc = self.solver.intensifier.get_incumbent()
-            cost = self.solver.runhistory.get_cost(config=inc)
+            cost = self.solver.runhistory.get_costs(config=inc)
             trial_info = TrialInfo(config=inc)
             trial_value = TrialValue(cost=cost)
             incumbent_tuple = (trial_info, trial_value)
